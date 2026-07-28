@@ -1,0 +1,300 @@
+# ============================================================================
+#  WoodyCut - config.yml
+#
+#  Break the bottom log of a tree with an axe and the whole tree comes down.
+#  Logs cost axe durability, one point per log by default. Leaves are free.
+#
+#  Apply changes with /woodycut reload. Trees already falling finish using
+#  the settings they started with.
+# ============================================================================
+
+# Master switch. false disables felling entirely without unloading the plugin.
+enabled: true
+
+worlds:
+  # BLACKLIST - felling works everywhere EXCEPT the worlds listed below.
+  # WHITELIST - felling works ONLY in the worlds listed below.
+  mode: BLACKLIST
+  list: []
+  #  - world_the_end
+  #  - creative_plots
+
+# ---------------------------------------------------------------------------
+# When does a chop become a fell?
+# ---------------------------------------------------------------------------
+trigger:
+  # Only fell when the player is holding an axe. With false, felling triggers on
+  # any tool - including bare hands.
+  require-axe: true
+
+  # Hold sneak to break a single log normally. This is the escape hatch players
+  # need when they only want one block.
+  sneak-disables: true
+
+  # Invert the rule: fell ONLY while sneaking. Overrides sneak-disables.
+  sneak-required: false
+
+  # Creative players break blocks instantly, so leaving this off avoids nuking a
+  # forest by accident while building.
+  allow-in-creative: false
+  allow-in-adventure: false
+
+# ---------------------------------------------------------------------------
+# What counts as a tree?
+#
+# The important safety feature is `min-leaves` combined with
+# `require-natural-leaves`. Leaves that grew on a tree have persistent=false;
+# leaves a player placed have persistent=true. That single flag is what keeps
+# log cabins, wooden bridges and storage rooms from being felled.
+# ---------------------------------------------------------------------------
+detection:
+  # Only chain through logs of the same wood type as the block that was hit.
+  # Stops a mixed-wood build from cascading. Stripped and bark variants of the
+  # same species still count as that species.
+  same-species-only: true
+
+  # How logs chain to each other while the trunk is being traced.
+  #   6  - faces only
+  #   18 - faces and edges
+  #   26 - also corner-to-corner (needed by dark oak and mangrove branches)
+  # Lowering this does stop two trees merging, but it also starves dark oak and mangrove
+  # of the diagonal steps their real branches use, which leaves their crowns behind.
+  # Telling trunks apart is handled properly by respect-surviving-logs instead.
+  log-connectivity: 26
+
+  # Tell two trees apart by their base, and give each one what belongs to it.
+  # Trees growing close together interlock their branches; without this, felling one
+  # fells its neighbour too. Every log and leaf goes to whichever trunk it is nearer.
+  respect-surviving-logs: true
+
+  # How far above the cut still counts as "trunk base" when separating two trees.
+  # Mangroves sit on top of their root mat, so a neighbour's base can start a
+  # couple of blocks above yours.
+  # Raise it if trees on uneven ground are still being felled together.
+  trunk-band-height: 3
+
+  # Take mangrove roots down along with the trunk. Roots are the only thing allowed to
+  # reach below the block you broke, and only because a mangrove without its root tangle
+  # looks half-finished. Set false to leave roots standing.
+  break-roots: true
+
+  # How far below the cut the root search may reach.
+  root-max-depth: 8
+
+  # And how far sideways. Kept deliberately small: in a swamp the root mats of neighbouring
+  # mangroves touch, and without this the search would walk from one tree to the next.
+  root-max-radius: 6
+
+  # Hard caps. These bound the worst case for both lag and grief.
+  # Exceeding max-logs refuses the fell outright rather than doing it halfway - a tree
+  # cut off partway through, with its crown left floating, is the worse outcome.
+  # For reference, a giant jungle tree is roughly 150 logs, so 2000 is generous.
+  max-logs: 2000
+  max-leaves: 6000
+  max-radius: 20      # blocks outward from the trunk, horizontally
+  max-height: 96      # blocks upward from the block that was broken
+
+  # A shape smaller than this is treated as a stray log, not a tree.
+  min-logs: 2
+
+  # How much natural foliage must be touching the logs. Set to 0 to disable the
+  # check entirely - not recommended on a public server.
+  min-leaves: 4
+
+  # Ignore player-placed (persistent) leaves when validating and when decaying.
+  require-natural-leaves: true
+
+  # Huge brown/red mushrooms. Off by default because they are not really trees.
+  include-huge-mushrooms: false
+
+  # Nether wart blocks are the "canopy" of crimson and warped fungi. With this on,
+  # huge fungi fell and their wart blocks come down too.
+  include-nether-fungi-canopy: true
+
+  # Shroomlight is part of a fungus cap, so it comes down with it. Set to false to keep it
+  # standing - the cap above it still falls either way, the crown walk passes straight through.
+  include-shroomlight: true
+
+  # How far the canopy search walks outward from the logs, in blocks.
+  # 7 matches vanilla's maximum leaf distance, so nothing that would have decayed is missed.
+  leaf-search-depth: 7
+
+  # Extra blocks to treat as fellable logs, e.g. MANGROVE_ROOTS.
+  extra-log-materials: []
+
+  # Blocks to never treat as logs, even though vanilla tags them as such.
+  # BAMBOO_BLOCK is a common one to exclude - it is always player-crafted.
+  excluded-log-materials:
+    - BAMBOO_BLOCK
+
+# ---------------------------------------------------------------------------
+# How the tree falls
+#
+# Blocks are removed bottom-up, logs before leaves in each layer, so the trunk
+# gives way and the canopy collapses after it. Spreading the work over ticks
+# is what keeps a 400 block jungle giant from spiking the server.
+# ---------------------------------------------------------------------------
+felling:
+  # Higher = faster and snappier, lower = smoother and cheaper.
+  # 12 clears a large oak in about a third of a second.
+  blocks-per-tick: 12
+
+  # Ticks between waves. 1 is the smoothest. Raise it to slow the fall down.
+  tick-interval: 1
+
+  # Safety valves against many players felling at once.
+  max-concurrent-per-player: 3
+  max-concurrent-global: 40
+
+  drop-experience: true
+
+# ---------------------------------------------------------------------------
+# Leaves
+# ---------------------------------------------------------------------------
+leaves:
+  # Decay the canopy along with the trunk, immediately rather than over seconds.
+  break-leaves: true
+
+  # Whether decaying leaves drop saplings, sticks and apples.
+  drop-items: true
+
+  # Roll leaf drops as if broken with the player's axe. This is what makes a
+  # Silk Touch axe return leaf blocks. Set false for plain hand-break loot.
+  use-tool-for-drops: true
+
+# ---------------------------------------------------------------------------
+# Durability
+#
+# Only logs cost durability - leaves are always free. The block the player
+# actually hit is charged by vanilla, so the cost here applies to the rest of
+# the tree. Unbreaking, the unbreakable component, creative mode and
+# PlayerItemDamageEvent all behave exactly as they do in vanilla.
+# ---------------------------------------------------------------------------
+durability:
+  enabled: true
+
+  # Damage per log. 1.0 matches breaking each log by hand.
+  # 0.5 = half price, 2.0 = double, 0 = free.
+  cost-per-log: 1.0
+
+  # Cap the total damage a single tree can do to the axe. 0 = no cap.
+  max-total: 0
+
+  # Stop felling the moment the axe breaks, leaving the rest of the tree standing.
+  stop-when-tool-breaks: true
+
+  # Stop one point before the axe would break, so players never lose a good axe
+  # to a tree that was bigger than it looked.
+  # Note: this reads the vanilla max durability for the item type, so custom
+  # items with a modified max_damage component may be off by a little.
+  protect-last-durability-point: false
+
+# ---------------------------------------------------------------------------
+# Protection plugin compatibility
+#
+# With this on, WoodyCut fires a real BlockBreakEvent for every block it
+# removes. WorldGuard, GriefPrevention, Towny, Lands, CoreProtect and anything
+# else listening will see each block, can veto it, and will log it correctly.
+# A tree straddling a claim border loses only the half the player may break.
+#
+# Turning this off is faster but means only the block the player actually hit
+# is ever checked. Leave it on unless you have measured a problem.
+# ---------------------------------------------------------------------------
+protection:
+  fire-block-break-events: true
+
+  # Leaves are the bulk of the block count. If you need to shave overhead, this
+  # is the first thing to turn off - logs stay fully protected.
+  fire-events-for-leaves: true
+
+# ---------------------------------------------------------------------------
+# Feedback and break effects
+#
+# THIS IS THE SECTION THAT CONTROLS CLIENT LAG.
+#
+# Every block break effect is a particle packet plus a sound packet sent to every
+# player nearby. A big tree is several hundred blocks; playing all of them over a
+# second or two asks clients to draw thousands of particles at once, which is what
+# causes the stutter. The server is generally fine - it is the clients that choke.
+#
+# The block updates themselves are never suppressed, so the tree still visibly falls.
+# All you are turning down is how much is drawn on top of it.
+# ---------------------------------------------------------------------------
+effects:
+  # The "Felled 12 logs and 40 leaves" line after every single chop. Off by default:
+  # it fires constantly once you get used to felling and stops being information.
+  # The "your axe broke" warning is separate and always shows.
+  action-bar: false
+
+  # ALL     - every block bursts. Looks great on saplings, murders framerates on giants.
+  # SAMPLED - one burst every `effect-sample-rate` blocks. Recommended.
+  # NONE    - silent, particle-free felling. Cheapest possible.
+  block-break-effects: SAMPLED
+
+  # With SAMPLED, play the effect for 1 block in every N. Higher = fewer particles.
+  # 5 cuts the particle load by 80% and still reads as a shower of breaking wood.
+  effect-sample-rate: 5
+
+  # Leaves are the large majority of the block count, so they get no burst by default.
+  # Turning this on is the single biggest thing you can do to bring the lag back.
+  leaf-break-effects: false
+
+  completion-sound: true
+  completion-sound-key: "minecraft:block_wood_break"
+  completion-sound-volume: 0.8
+  completion-sound-pitch: 0.6
+
+# ---------------------------------------------------------------------------
+# The banner shown to each player when they join.
+#
+# This is how players find out felling exists and how to switch it off, so it is
+# on by default. Set enabled: false if you announce it some other way.
+# ---------------------------------------------------------------------------
+join-message:
+  enabled: true
+
+  # Ticks to wait after joining. A short delay keeps the banner from being buried
+  # under the server's own join messages. 20 ticks = 1 second.
+  delay-ticks: 40
+
+  lines:
+    - "<dark_green>▎</dark_green> <green><bold>WoodyCut</bold></green> <dark_gray>·</dark_gray> <gray>by sanukey</gray> <dark_gray>·</dark_gray> <gray>chop the bottom of a tree and the whole thing falls.</gray>"
+    - "<dark_green>▎</dark_green> <gray>Hold <white><bold>SHIFT</bold></white> while breaking to fell just one block.</gray>"
+    - "<dark_green>▎</dark_green> <gray>Type <green>/woodycut help</green> for more.</gray>"
+
+# ---------------------------------------------------------------------------
+# What /woodycut help prints.
+# ---------------------------------------------------------------------------
+help-lines:
+  - "<dark_green>▎</dark_green> <green><bold>WoodyCut</bold></green>"
+  - "<dark_green>▎</dark_green> <gray>Break the bottom log of a tree with an axe and the whole tree falls,</gray>"
+  - "<dark_green>▎</dark_green> <gray>leaves and all. Your axe wears down one point per log, same as by hand.</gray>"
+  - "<dark_green>▎</dark_green> "
+  - "<dark_green>▎</dark_green> <white>SHIFT + break</white> <dark_gray>-</dark_gray> <gray>fell just the one block</gray>"
+  - "<dark_green>▎</dark_green> <green>/woodycut off</green> <dark_gray>-</dark_gray> <gray>turn felling off for yourself</gray>"
+  - "<dark_green>▎</dark_green> <green>/woodycut on</green> <dark_gray>-</dark_gray> <gray>turn it back on</gray>"
+  - "<dark_green>▎</dark_green> <green>/woodycut nether off</green> <dark_gray>-</dark_gray> <gray>stop felling huge fungi in the nether</gray>"
+  - "<dark_green>▎</dark_green> <green>/woodycut nether on</green> <dark_gray>-</dark_gray> <gray>allow it again</gray>"
+  - "<dark_green>▎</dark_green> <gray>These are your own settings. They don't affect anyone else.</gray>"
+
+# ---------------------------------------------------------------------------
+# Messages (MiniMessage format - https://docs.advntr.dev/minimessage/format.html)
+#
+# Placeholders: <logs>, <leaves>, <total>
+# ---------------------------------------------------------------------------
+messages:
+  prefix: "<dark_green>[</dark_green><green>WoodyCut</green><dark_green>]</dark_green> "
+  toggled-on: "<green>Tree felling enabled.</green>"
+  toggled-off: "<red>Tree felling disabled.</red>"
+  nether-on: "<green>Felling is on in the nether.</green>"
+  nether-off: "<red>Felling is off in the nether.</red>"
+  status-on: "<gray>Tree felling is currently <green>on</green>.</gray>"
+  status-off: "<gray>Tree felling is currently <red>off</red>.</gray>"
+  reloaded: "<green>Configuration reloaded.</green>"
+  no-permission: "<red>You do not have permission to do that.</red>"
+  players-only: "<red>That command can only be used by a player.</red>"
+  usage: "<gray>Usage: <white>/woodycut on | off | nether on | nether off | help</white></gray>"
+  felled: "<green>Felled <white><logs></white> logs and <white><leaves></white> leaves.</green>"
+  tool-broke: "<red>Your axe broke - the rest of the tree is still standing.</red>"
+  tree-too-large: "<yellow>That tree is too big to fell in one go.</yellow>"
+  busy: "<yellow>You already have too many trees falling right now.</yellow>"

@@ -1,0 +1,20 @@
+name: WoodyCut
+version: '${version}'
+main: dev.sanukey.woodycut.WoodyCutPlugin
+api-version: '26.2'
+description: Break the bottom of a tree with an axe and the whole tree falls, leaves and all.
+author: Sanukey
+folia-supported: false
+
+commands:
+  woodycut:
+    description: Your personal WoodyCut settings.
+    usage: /woodycut help
+
+permissions:
+  woodycut.use:
+    description: Allows felling whole trees with an axe.
+    default: true
+  woodycut.reload:
+    description: Allows using /woodycut reload.
+    default: op

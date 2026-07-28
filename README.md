@@ -24,18 +24,22 @@ Hold **shift** while breaking to fell just the one block.
 Commands available -
 
  `/woodycut off` - Turn felling off for yourself 
- `/woodycut on` - Turn it back on 
- `/woodycut nether off` - Stop felling huge fungi in the nether 
+ 
+ `/woodycut on` - Turn it back on
+ 
+ `/woodycut nether off` - Stop felling huge fungi in the nether
+ 
  `/woodycut nether on` - Allow it again 
+ 
  `/woodycut help` - Show all of this in game 
 
-These are personal settings — switching yours off doesn't affect anyone else.
+These are personal settings, switching yours off doesn't affect anyone else.
 
 ## For admins
 
 `config.yml` is generated on first start and every option is commented. `/woodycut reload` applies changes.
 
-It won't fell your builds. Player placed leaves are marked persistent by the game, and a shape without real leaves attached isn't treated as a tree — so log cabins and wooden bridges are safe.
+It won't fell your builds. Player placed leaves are marked persistent by the game, and a shape without real leaves attached isn't treated as a tree, so log cabins and wooden bridges are safe.
 
 ## Building
 
